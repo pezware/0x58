@@ -48,7 +48,9 @@ need() { [[ -n "${2:-}" && "${2:-}" != --* ]] || die "$1 needs a value"; }
 
 BACKENDS="${EXTERNAL_REVIEW_BACKENDS:-agy codex claude}"
 OUT_ROOT="${EXTERNAL_REVIEW_OUT:-${TMPDIR:-/tmp}/external-review}"
-AGY_MODEL="${AGY_MODEL:-gemini-4-argon}"
+# agy answers a model it does not know with "--effort is not supported for
+# model", so read that error as a retired name first and check `agy models`.
+AGY_MODEL="${AGY_MODEL:-gemini-4-hydrogen}"
 AGY_EFFORT="${AGY_EFFORT:-high}"
 AGY_MIN_WEEKLY="${AGY_MIN_WEEKLY:-12}"
 # agy takes the prompt as one argument, and macOS caps arguments plus the

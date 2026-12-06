@@ -1,7 +1,7 @@
 ---
 name: external-review
 description: >-
-  Get a code review from a model outside this session: agy (Gemini 4 Argon)
+  Get a code review from a model outside this session: agy (Gemini 4 Hydrogen)
   first, then codex, then a fresh Claude. Verify each finding against the code
   before you report it. Use when the user asks for an external, second-opinion
   or cross-model review of a pull request, a branch or a diff.
