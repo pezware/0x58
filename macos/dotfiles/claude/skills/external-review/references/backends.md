@@ -3,7 +3,13 @@
 All facts below were measured on macOS between 2026-10-21 and 2026-10-22, with
 agy 1.4.4, codex-cli 0.152.0 and Claude Code 2.1.308.
 
-## agy (Antigravity CLI, Gemini 4 Argon)
+## agy (Antigravity CLI, Gemini 4 Hydrogen)
+
+**The model.** By 2026-12-06, agy 1.5.25 no longer offered `gemini-4-argon`, and
+the tool now defaults to `gemini-4-hydrogen`. agy refuses a model it does not
+know with `--effort is not supported for model "<name>"`. A made-up name gets
+the same error, so the message points at the flag when the name is the fault.
+`agy models` lists the current names. `AGY_MODEL` overrides the default.
 
 **Sign-in.** `agy models` can succeed on an account that cannot run a turn.
 Print mode also calls `loadCodeAssist`, which answers `403 VALIDATION_REQUIRED`
