@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+#
+# Tests for timemachine.sh and its phase in restore.sh.
+#
+#   ./macos/timemachine-test
+#
+# Stubs for defaults and sudo come first on PATH and log their calls, so no real
+# setting is read or written.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT="$HERE/timemachine.sh"
+RESTORE="$HERE/restore.sh"
+
+pass=0
+fail=0
+STUBS="$(mktemp -d)"
+trap 'rm -rf "$STUBS"' EXIT
+LOG="$STUBS/calls.log"
+
+ok() {
+    pass=$((pass + 1))
+    printf '  ok    %s\n' "$1"
+}
+no() {
+    fail=$((fail + 1))
+    printf '  FAIL  %s\n' "$1"
+    [ $# -gt 1 ] && printf '        %s\n' "$2"
+    return 0
+}
+assert_eq() {
+    if [ "$2" = "$3" ]; then ok "$1"; else no "$1" "expected [$3], got [$2]"; fi
+}
+assert_contains() {
+    case "$2" in
+    *"$3"*) ok "$1" ;;
+    *) no "$1" "output did not contain [$3]: $2" ;;
+    esac
+}
+
+# AUTOBACKUP empty means the key is absent, which `defaults read` reports as rc 1.
+cat >"$STUBS/defaults" <<'S'
+#!/bin/sh
+[ -n "$AUTOBACKUP" ] || exit 1
+echo "$AUTOBACKUP"
+S
+cat >"$STUBS/sudo" <<'S'
+#!/bin/sh
+echo "sudo $*" >>"$LOG"
+exit "$SUDO_RC"
+S
+chmod +x "$STUBS/defaults" "$STUBS/sudo"
+
+# run <AutoBackup value> <sudo exit code> <bash args>; sets OUT, RC and CALLS.
+run() {
+    local value=$1 sudo_rc=$2
+    shift 2
+    : >"$LOG"
+    OUT="$(PATH="$STUBS:$PATH" LOG="$LOG" AUTOBACKUP="$value" SUDO_RC="$sudo_rc" bash "$@" 2>&1)"
+    RC=$?
+    CALLS="$(cat "$LOG")"
+}
+
+echo "timemachine.sh"
+run "" 0 "$SCRIPT"
+assert_eq "key absent: disables" "$CALLS" "sudo tmutil disable"
+run 1 0 "$SCRIPT"
+assert_eq "key 1: disables" "$CALLS" "sudo tmutil disable"
+run 0 0 "$SCRIPT"
+assert_eq "key 0: no sudo" "$CALLS" ""
+run "" 1 "$SCRIPT"
+assert_eq "sudo refused: exits 1" "$RC" 1
+run "" 0 "$SCRIPT" --dry-run
+assert_eq "dry run: prints the command" "$OUT" "sudo tmutil disable"
+assert_eq "dry run: runs nothing" "$CALLS" ""
+run "" 0 "$SCRIPT" --bogus
+assert_eq "unknown flag: runs nothing" "$CALLS" ""
+
+echo "restore.sh phase"
+# Only the phase function runs, under the same shell options as restore.sh.
+FUNC="$(sed -n '/^disable_timemachine() {$/,/^}$/p' "$RESTORE")"
+phase() {
+    run "" "$2" -c "set -euo pipefail; PLATFORM=$1; SCRIPT_DIR='$HERE'
+$FUNC
+disable_timemachine; echo continued"
+}
+phase macos 0
+assert_eq "macos: disables" "$CALLS" "sudo tmutil disable"
+phase linux 0
+assert_eq "linux: runs nothing" "$CALLS" ""
+phase macos 1
+assert_contains "sudo refused: warns" "$OUT" "WARNING: Time Machine is not disabled"
+assert_contains "sudo refused: restore continues" "$OUT" "continued"
+assert_eq "restore.sh calls the phase once" "$(grep -c '^disable_timemachine$' "$RESTORE")" 1
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

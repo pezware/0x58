@@ -30,6 +30,7 @@ macos/
   defaults.sh            # macOS defaults dump/apply (--dump, --dry-run)
   Brewfile               # Curated Homebrew packages
   defaults-dump.sh       # Curated defaults write commands
+  timemachine.sh         # Turn Time Machine off (--dry-run)
   apps.md                # /Applications list with source
   dev-tools.md           # mise tools, npm globals
   npm-globals.txt        # Global npm package names
