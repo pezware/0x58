@@ -1153,6 +1153,16 @@ apply_keyboard_shortcuts() {
     bash "$SCRIPT_DIR/keyboard-shortcuts.sh"
 }
 
+# --- Phase 4b (cont.): Time Machine off ---
+# A refused sudo prompt must not stop the rest of the restore.
+disable_timemachine() {
+    if [[ "$PLATFORM" != "macos" ]]; then return; fi
+    if [[ ! -f "$SCRIPT_DIR/timemachine.sh" ]]; then return; fi
+
+    bash "$SCRIPT_DIR/timemachine.sh" ||
+        echo "WARNING: Time Machine is not disabled. Run: sudo tmutil disable" >&2
+}
+
 # --- Phase 4c: Linux headless server (laptop-as-server) ---
 # Lid-close suspend and permanent-AC battery swelling are the two failure modes
 # that end a laptop-server project. Both need root, so this is opt-in via
@@ -1623,4 +1633,5 @@ setup_pam_touchid
 setup_linux_server
 apply_macos_defaults
 apply_keyboard_shortcuts
+disable_timemachine
 print_manual_steps
